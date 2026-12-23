@@ -1,1 +1,1 @@
-{"build":{"development":{"developmentClient":true,"distribution":"internal"},"preview":{"distribution":"internal"},"production":{"autoIncrement":true}},"cli":{"appVersionSource":"remote","version":">= 13.0.0"},"submit":{"production":{"ios":{"appleTeamId":"RVKNJ3ZT4A"}}}}
+{"build":{"development":{"developmentClient":true,"distribution":"internal"},"preview":{"distribution":"internal"},"production":{"autoIncrement":true}},"cli":{"appVersionSource":"remote","version":">= 13.0.0"},"submit":{"production":{"ios":{"appleTeamId":"RVKNJ3ZT4A","ascAppId":"6851198306"}}}}
