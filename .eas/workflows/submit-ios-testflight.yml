@@ -2,12 +2,11 @@ name: Submit iOS Build to TestFlight
 on:
   workflow_dispatch: {}
 jobs:
-  testflight:
-    name: Submit iOS build to TestFlight
-    type: testflight
+  submit:
+    name: Submit iOS build to App Store Connect
+    type: submit
     params:
       build_id: 34310ea5-807e-4a55-a940-36c9559b9dc2
       profile: production
-      internal_groups:
+      groups:
         - Internal Testers
-      changelog: "Brainfeed 1.0.0 (2) - internal testing build."
