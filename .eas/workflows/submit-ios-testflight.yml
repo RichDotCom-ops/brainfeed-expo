@@ -8,7 +8,7 @@ jobs:
     env:
       EXPO_DEBUG: "1"
     params:
-      build_id: 34310ea5-807e-4a55-a940-36c9559b9dc2
+      build_id: 6be2ec94-4554-49b5-80ea-ddffecabdd31
       profile: production
       groups:
         - Internal Testers
