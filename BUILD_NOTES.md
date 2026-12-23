@@ -31,6 +31,29 @@ native chrome. No tab bar, no navigation UI.
 - Icon PNG is exactly 1024×1024, RGB, white corners; splash PNG is
   1024×1024 with cream corners
 
+## Local notifications (added 2026-12-23)
+- expo-notifications ~58.1.12 (the SDK 58 bundled version) added to
+  package.json/package-lock.json; app.json registers the plugin with
+  `enableRemoteNotifications: false` — local notifications only, so no
+  aps-environment entitlement and no push capability needed on the
+  App ID / provisioning profile.
+- The WebView has an onMessage bridge for the web app. Contract:
+  `{type:"notifications", action:"request"}` → request permission, if
+  granted schedule the reminder. `{type:"notifications",
+  action:"set", enabled:true}` → ensure permission + schedule.
+  `{type:"notifications", action:"set", enabled:false}` → cancel all
+  scheduled notifications. Malformed/other messages ignored silently.
+- The reminder is one repeating local notification: DAILY trigger at
+  09:00 local, title "Brainfeed", body "Your daily scroll is ready —
+  learn something new in under a minute." Scheduling always cancels
+  all existing scheduled notifications first, so it never duplicates.
+- Foreground handler: no banner, no list entry, no sound, no badge
+  while the app is open.
+- Verified locally: App.js parses (Babel parser + babel-preset-expo
+  transform), eslint 0 errors, `npx expo config --type public`
+  resolves with the plugin listed. NOT device-tested — permission
+  prompt and the 9 AM delivery need a real build on Hassan's iPhone.
+
 ## NOT verified
 - No EAS build run from the sandbox (sandbox eas-cli no-ops — builds go
   through the expo.dev website "Build from GitHub" flow, like Beardline).

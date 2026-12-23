@@ -17,9 +17,61 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Notifications from 'expo-notifications';
 import { WebView } from 'react-native-webview';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Daily reminder notifications are for when the user is away from the
+// app — never pop a banner, play a sound, or set a badge while the app
+// is in the foreground.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: false,
+    shouldShowList: false,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
+
+const REMINDER_TITLE = 'Brainfeed';
+const REMINDER_BODY =
+  'Your daily scroll is ready — learn something new in under a minute.';
+const REMINDER_HOUR = 9;
+const REMINDER_MINUTE = 0;
+
+// Replace whatever is scheduled with exactly one daily 9:00 AM
+// reminder, so repeated calls can never stack up duplicates.
+async function scheduleDailyReminder() {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: REMINDER_TITLE,
+      body: REMINDER_BODY,
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour: REMINDER_HOUR,
+      minute: REMINDER_MINUTE,
+    },
+  });
+}
+
+// Ask for notification permission if we don't already have it; when
+// granted, (re)schedule the daily reminder. Returns whether the
+// reminder ends up active.
+async function ensureReminderWithPermission() {
+  const current = await Notifications.getPermissionsAsync();
+  let granted = current.granted;
+  if (!granted) {
+    const requested = await Notifications.requestPermissionsAsync();
+    granted = requested.granted;
+  }
+  if (granted) {
+    await scheduleDailyReminder();
+  }
+  return granted;
+}
 
 const HOME_URL = 'https://richdotcom-ops.github.io/brainfeed-app/';
 const HOME_HOST = 'richdotcom-ops.github.io';
@@ -55,6 +107,42 @@ export default function App() {
     if (webRef.current) {
       webRef.current.reload();
     }
+  }, []);
+
+  // Bridge messages from the web app. Notification contract:
+  //   { type: 'notifications', action: 'request' }
+  //     → ask for permission; if granted, schedule the daily reminder.
+  //   { type: 'notifications', action: 'set', enabled: true }
+  //     → ensure permission and schedule the daily reminder.
+  //   { type: 'notifications', action: 'set', enabled: false }
+  //     → cancel all scheduled notifications.
+  // Anything else (or malformed JSON) is ignored silently.
+  const handleMessage = useCallback((event) => {
+    let msg;
+    try {
+      msg = JSON.parse(event.nativeEvent.data);
+    } catch (e) {
+      return;
+    }
+    if (!msg || msg.type !== 'notifications') {
+      return;
+    }
+    (async () => {
+      try {
+        if (msg.action === 'request') {
+          const requested = await Notifications.requestPermissionsAsync();
+          if (requested.granted) {
+            await scheduleDailyReminder();
+          }
+        } else if (msg.action === 'set' && msg.enabled === false) {
+          await Notifications.cancelAllScheduledNotificationsAsync();
+        } else if (msg.action === 'set' && msg.enabled === true) {
+          await ensureReminderWithPermission();
+        }
+      } catch (e) {
+        // Notification failures must never take the shell down.
+      }
+    })();
   }, []);
 
   // Keep navigation inside the app for the Brainfeed site itself;
@@ -119,6 +207,7 @@ export default function App() {
             }
           }}
           onShouldStartLoadWithRequest={shouldStart}
+          onMessage={handleMessage}
           bounces={false}
           overScrollMode="never"
           showsHorizontalScrollIndicator={false}
