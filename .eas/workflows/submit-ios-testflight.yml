@@ -5,6 +5,8 @@ jobs:
   submit:
     name: Submit iOS build to App Store Connect
     type: submit
+    env:
+      EXPO_DEBUG: "1"
     params:
       build_id: 34310ea5-807e-4a55-a940-36c9559b9dc2
       profile: production
